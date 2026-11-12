@@ -13,6 +13,9 @@ local SEARCH_DELAY = 0.15
 -- The list row under the mouse, if any.
 local hoveredRow
 
+-- Opens the import window. Defined below.
+local ShowImport
+
 -- Everything the search box looks through for a note, as one lower-case string. Built the first time a note
 -- is searched and kept until notes change, so typing a search does not rebuild it for every key pressed.
 -- Keyed by the note itself and weak, so a deleted note's text goes with it.
@@ -149,8 +152,11 @@ local function CreateDetail(parent)
     wowhead:SetPoint("TOPLEFT", 12, -60)
     local chatLink = ns.CreateChatLinkButton(body, function() return selectedID end)
     chatLink:SetPoint("LEFT", wowhead, "RIGHT", 4, 0)
+    local share = ns.CreateShareButton(body, function() return selectedID end)
+    share:SetPoint("LEFT", chatLink, "RIGHT", 4, 0)
+    -- Last in the row: it hides while the bags hold none of the item.
     detail.locate = ns.CreateLocateButton(body, function() return selectedID end)
-    detail.locate:SetPoint("LEFT", chatLink, "RIGHT", 4, 0)
+    detail.locate:SetPoint("LEFT", share, "RIGHT", 4, 0)
 
     local noteLabel = ns.Caption(body, L["Note"])
     noteLabel:SetPoint("TOPLEFT", 12, -92)
@@ -429,6 +435,82 @@ local function RestoreLayout()
     end
 end
 
+-- ---------------------------------------------------------------------------
+-- Import window: takes the text of a shared note
+-- ---------------------------------------------------------------------------
+
+local importWindow
+
+-- Says what the pasted notes are, and what importing them does to the notes there already.
+local function ImportSummary(list)
+    local replaced = 0
+    for _, entry in ipairs(list) do
+        if ns.GetNote(entry.id) then replaced = replaced + 1 end
+    end
+    if #list == 1 then
+        local text = L["A note for %s."]:format((ns.ColoredItemName(list[1].id)))
+        return replaced == 1 and (text .. " " .. L["It replaces the note you have for this item."]) or text
+    end
+    local text = L["%d notes."]:format(#list)
+    return replaced > 0 and (text .. " " .. L["%d of them replace notes you have."]:format(replaced)) or text
+end
+
+function ShowImport()
+    if not importWindow then
+        importWindow = ns.CreateWindow("ItemNotesImportWindow", UIParent, 460, 134, L["Import notes"])
+        importWindow:SetPoint("CENTER", 0, 120)
+        importWindow:SetFrameStrata("DIALOG")
+        table.insert(UISpecialFrames, "ItemNotesImportWindow")
+
+        local edit = ns.CreateInput(importWindow, 424, "")
+        edit:SetPoint("TOPLEFT", 20, -36)
+        edit:SetMaxLetters(0)
+        importWindow.edit = edit
+
+        local status = ns.Text(importWindow, "small", "muted")
+        status:SetPoint("TOPLEFT", edit, "BOTTOMLEFT", -4, -10)
+        status:SetWidth(424)
+        status:SetSpacing(2)
+
+        -- The notes the pasted text holds, while it is a valid one.
+        local pasted
+        local function Import()
+            if not pasted then return end
+            local list = pasted
+            importWindow:Hide()
+            local added, replaced = ns.ImportNotes(list)
+            ns.Print(L["Imported %d new and %d replaced."]:format(added, replaced))
+            ns.ShowNote(list[1].id)
+        end
+
+        local import = ns.CreateButton(importWindow, L["Import"], 100, Import)
+        import:SetPoint("BOTTOMRIGHT", -14, 12)
+
+        local function Update()
+            local text = ns.Trim(edit:GetText())
+            local problem
+            pasted = nil
+            if text ~= "" then pasted, problem = ns.DecodeNotes(text) end
+            import:SetEnabled(pasted ~= nil)
+            if pasted then
+                status:SetText(ImportSummary(pasted))
+            else
+                status:SetText(problem or L["Paste the text another player shared (Ctrl+V, Cmd+V on Mac)."])
+            end
+        end
+        edit:HookScript("OnTextChanged", Update)
+        edit:SetScript("OnEnterPressed", Import)
+        edit:SetScript("OnEscapePressed", function() importWindow:Hide() end)
+        importWindow:SetScript("OnShow", function()
+            edit:SetText("")
+            Update()
+            edit:SetFocus()
+        end)
+    end
+    importWindow:Show()
+    importWindow:Raise()
+end
+
 local function CreateBrowser()
     browser = ns.CreateWindow("ItemNotesBrowser", UIParent, 840, 540, ns.title, ns.ICON)
     browser:SetPoint("CENTER")
@@ -480,6 +562,10 @@ local function CreateBrowser()
 
     local options = ns.CreateButton(browser, L["Options"], 90, function() ns.OpenOptions() end)
     options:SetPoint("BOTTOMLEFT", 14, 14)
+
+    local import = ns.CreateButton(browser, L["Import"], 90, ShowImport)
+    import:SetPoint("LEFT", options, "RIGHT", 6, 0)
+    import.tooltipTitle = L["Import a note another player shared"]
 
     browser.count = ns.Text(browser, "small", "muted")
     browser.count:SetPoint("RIGHT", panel, "BOTTOMRIGHT", -2, -23)

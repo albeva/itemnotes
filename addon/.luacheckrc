@@ -35,12 +35,12 @@ read_globals = {
     "GetMouseFoci", "GetMouseFocus", "GetNumMacros",
     "GetNumQuestLeaderBoards", "GetNumQuestLogEntries", "GetQuestLogIndexByID", "GetQuestLogLeaderBoard",
     "GetQuestLogSpecialItemInfo", "GetQuestLogTitle",
-    "GetRealmName", "GetRealZoneText", "GetSpellInfo", "GetSubZoneText", "GetUnitName", "HideUIPanel",
+    "GetRealmName", "GetRealZoneText", "GetSpellInfo", "GetSubZoneText", "GetUnitName", "HideUIPanel", "hooksecurefunc",
     "InCombatLockdown", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory",
     "IsAltKeyDown", "IsBagOpen", "IsControlKeyDown", "IsMetaKeyDown", "IsModifiedClick", "IsMouseButtonDown",
     "IsShiftKeyDown",
     "OpenAllBags", "OpenBag", "OpenWorldMap", "PickupMacro", "QuestLog_SetSelection", "QuestMapFrame_OpenToQuestDetails",
-    "SetItemSearch", "SetPortraitToTexture", "ShowUIPanel", "StaticPopup_Show", "UnitGUID",
+    "SetItemButtonQuality", "SetItemSearch", "SetPortraitToTexture", "ShowUIPanel", "StaticPopup_Show", "UnitGUID",
     "UnitName",
 
     -- Frames and font objects

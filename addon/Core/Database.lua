@@ -514,6 +514,15 @@ local function PlayerName()
     return first
 end
 
+-- A note as it starts out: when, where and by whom it was made.
+local function NewNote(now)
+    return {
+        created = now,
+        loc = ns.CaptureLocation(),
+        char = PlayerName() .. " - " .. (GetRealmName() or "?"),
+    }
+end
+
 -- Creates or updates a note. Location, character and creation time are recorded once, when the note is created.
 -- refs is the list of the note's references, in the order they are to be shown: it replaces the note's
 -- current list, and without it the references stay as they are. The list is copied, not kept.
@@ -522,11 +531,7 @@ function ns.SaveNote(itemID, text, refs)
     local note = db.notes[itemID]
     local now = time()
     if not note then
-        note = {
-            created = now,
-            loc = ns.CaptureLocation(),
-            char = PlayerName() .. " - " .. (GetRealmName() or "?"),
-        }
+        note = NewNote(now)
         db.notes[itemID] = note
     end
     note.text = text or ""
@@ -546,6 +551,44 @@ function ns.SaveNote(itemID, text, refs)
     end
     FireChanged("notes")
     return note
+end
+
+-- Takes in notes another player shared: the list ns.DecodeNotes returns. A note for an item that has one
+-- already replaces its text and references; a new one is recorded as made here and now. Announced once,
+-- however many notes there are. Returns how many notes were new, and how many replaced one.
+function ns.ImportNotes(list)
+    local db = ns.db
+    local notes, now = db.notes, time()
+    local added, replaced = 0, 0
+    -- Every note is there before any reference is set: the notes may reference each other.
+    for _, entry in ipairs(list) do
+        local note = notes[entry.id]
+        if note then
+            replaced = replaced + 1
+        else
+            added = added + 1
+            note = NewNote(now)
+            notes[entry.id] = note
+        end
+        note.text, note.updated = entry.text, now
+    end
+    for _, entry in ipairs(list) do
+        local note = notes[entry.id]
+        local previous = note.refs
+        note.refs = CleanRefs(entry.refs, entry.id, notes)
+        SyncNoteRefs(notes, entry.id, previous, note.refs)
+        -- The sender's name for an NPC is all there is, unless the NPC was met here.
+        for npcID, name in pairs(entry.npcs) do
+            if not ns.CachedName("npcs", npcID) then ns.Remember("npcs", npcID, name) end
+        end
+        ns.ItemDisplay(entry.id)
+        for _, ref in ipairs(note.refs or {}) do
+            local kind, id = ns.ParseRef(ref)
+            if kind == "item" then ns.ItemDisplay(id) end
+        end
+    end
+    if added + replaced > 0 then FireChanged("notes") end
+    return added, replaced
 end
 
 -- Told of every reference ns.ReplaceRef replaces, as (old, new): new is nil for one that was removed.

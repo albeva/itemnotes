@@ -13,6 +13,8 @@ Notes are stored by item ID and shared across all characters on your account. Th
 - One window to search, sort and manage all notes
 - Copy a Wowhead link or post the item link in chat
 - See how many of an item are in your bags; **Locate** opens them and searches for it
+- Items that have a note are marked with a small note icon in your bags and bank
+- Share a note with another player as a short text they import
 
 ## Usage
 
@@ -56,6 +58,16 @@ Type `/inotes`, or open it from the addon compartment or **Options > AddOns > It
 ![Item Notes window](screenshots/notes-window.png)
 
 Double-click a note to edit it. Drag an item onto the window to add a new note.
+
+Items that have a note carry a small note icon in the corner of their icon: in the bags, the bank, a vendor's window. A bag addon that draws its own item buttons does not show it.
+
+### Share a note
+
+Select a note and press **Share**. Copy the text it gives and send it to another player, in chat or anywhere else. They press **Import** in their Item Notes window and paste it.
+
+The text is digits and letters only, and short: a note of a sentence or two with a few references fits in one chat message. It holds the note's text and references, not where, when and by whom the note was written. A reference to another note is shared as a reference to that note's item.
+
+Importing a note for an item that already has one replaces that note's text and references. The Import window says so before you confirm.
 
 ## Setup
 
@@ -111,7 +123,7 @@ Restart the game.
 
 ## Tests
 
-The unit tests cover the addon's logic (`addon/Core/`): saved data, migrations, references, and everything a note looks up in the game. They run outside the game, against a stand-in for the game's API (`tests/wow.lua`), and need only [LuaJIT](https://luajit.org/) or Lua 5.1. The windows (`addon/UI/`) are not covered.
+The unit tests cover the addon's logic (`addon/Core/`): saved data, migrations, references, sharing, and everything a note looks up in the game. They run outside the game, against a stand-in for the game's API (`tests/wow.lua`), and need only [LuaJIT](https://luajit.org/) or Lua 5.1. The windows (`addon/UI/`) are not covered.
 
 ```
 luajit tests/run.lua

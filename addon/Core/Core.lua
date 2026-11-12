@@ -38,6 +38,7 @@ local function IsID(value)
 end
 
 ns.PublicNumber = PublicNumber
+ns.PublicString = PublicString
 ns.IsID = IsID
 
 function ns.Print(message)

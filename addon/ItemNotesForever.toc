@@ -15,8 +15,10 @@
 Core\Locale.lua
 Core\Core.lua
 Core\Database.lua
+Core\Share.lua
 
 UI\Widgets.lua
 UI\Editor.lua
 UI\Browser.lua
+UI\Marker.lua
 UI\Options.lua

@@ -466,11 +466,12 @@ function ns.OpenRef(item)
     end
 end
 
--- A small window holding a URL, selected and ready for Ctrl+C. The game cannot open a web browser itself.
+-- A small window holding a URL or other text, selected and ready for Ctrl+C. The game cannot open a web
+-- browser itself. hint says what to do with the text; without one it is taken for a URL.
 local copyWindow
-function ns.ShowCopy(url, title)
+function ns.ShowCopy(url, title, hint)
     if not copyWindow then
-        copyWindow = ns.CreateWindow("ItemNotesCopyWindow", UIParent, 460, 100, L["Wowhead link"])
+        copyWindow = ns.CreateWindow("ItemNotesCopyWindow", UIParent, 460, 112, L["Wowhead link"])
         copyWindow:SetPoint("CENTER", 0, 120)
         copyWindow:SetFrameStrata("FULLSCREEN_DIALOG")
         table.insert(UISpecialFrames, "ItemNotesCopyWindow")
@@ -495,10 +496,12 @@ function ns.ShowCopy(url, title)
         edit:SetScript("OnEnterPressed", function() copyWindow:Hide() end)
         edit:SetScript("OnMouseUp", function(self) self:HighlightText() end)
 
-        local hint = ns.Text(copyWindow, "small", "muted")
-        hint:SetPoint("TOPLEFT", edit, "BOTTOMLEFT", -4, -10)
-        hint:SetText(L["Press Ctrl+C (Cmd+C on Mac) to copy, then paste it into your web browser."])
+        copyWindow.hint = ns.Text(copyWindow, "small", "muted")
+        copyWindow.hint:SetPoint("TOPLEFT", edit, "BOTTOMLEFT", -4, -10)
+        copyWindow.hint:SetWidth(424)
+        copyWindow.hint:SetSpacing(2)
     end
+    copyWindow.hint:SetText(hint or L["Press Ctrl+C (Cmd+C on Mac) to copy, then paste it into your web browser."])
     copyWindow.url = url
     copyWindow.title:SetText(title or L["Wowhead link"])
     copyWindow.edit:SetText(url)
@@ -528,6 +531,27 @@ function ns.CreateChatLinkButton(parent, getItemID)
     button:SetHeight(20)
     button.tooltipTitle = L["Put this item's link into chat"]
     button.tooltipText = L["Uses the open chat box, or opens one."]
+    return button
+end
+
+-- The most characters one chat message holds.
+local CHAT_LIMIT = 255
+
+-- A "Share" button for a note. getItemID() returns the item whose note it currently refers to.
+function ns.CreateShareButton(parent, getItemID)
+    local button = ns.CreateButton(parent, L["Share"], 64, function()
+        local itemID = getItemID()
+        if not (itemID and ns.GetNote(itemID)) then return end
+        local text = ns.EncodeNotes({ itemID })
+        local hint = L["Press Ctrl+C (Cmd+C on Mac) to copy, then send it to another player: they paste it under Import in their Item Notes window."]
+        if #text > CHAT_LIMIT then
+            hint = hint .. " " .. L["It is %d characters, too long for one chat message."]:format(#text)
+        end
+        ns.ShowCopy(text, L["Share note"], hint)
+    end)
+    button:SetHeight(20)
+    button.tooltipTitle = L["Share this note with another player"]
+    button.tooltipText = L["Gives a short text to copy and send. It holds the note and its references."]
     return button
 end
 
