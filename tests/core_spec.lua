@@ -96,7 +96,8 @@ describe("core", function()
         assert.same({ mapID = 1429 }, ns.CaptureLocation())
         assert.is_nil(ns.GetPlayerPin())
 
-        game.env.C_Map.GetUserWaypoint = function() return { uiMapID = 1429, position = Position(0.33333, 0.66666) } end
+        -- Unlike the player's position, the map pin's is a bare table without GetXY.
+        game.env.C_Map.GetUserWaypoint = function() return { uiMapID = 1429, position = { x = 0.33333, y = 0.66666 } } end
         assert.same({ mapID = 1429, x = 0.3333, y = 0.6667 }, ns.GetUserWaypointPin())
     end)
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2026-12-27
+
+### Fixed
+
+- **Add Map Pin** in the editor attaches the world map pin instead of failing with a Lua error.
+
 ## 1.1.0 - 2026-12-27
 
 ### Added

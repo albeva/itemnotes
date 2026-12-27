@@ -731,7 +731,8 @@ function ns.GetUserWaypointPin()
     if not (C_Map and C_Map.GetUserWaypoint) then return nil end
     local point = C_Map.GetUserWaypoint()
     if not point or not point.position then return nil end
-    local x, y = point.position:GetXY()
+    -- A bare table: unlike the player's position, it has no GetXY.
+    local x, y = point.position.x, point.position.y
     if not (IsID(point.uiMapID) and PublicNumber(x) and PublicNumber(y)) then return nil end
     return { mapID = point.uiMapID, x = RoundCoord(x), y = RoundCoord(y) }
 end
