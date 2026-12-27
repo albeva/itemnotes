@@ -97,6 +97,44 @@ function ns.CreateRemoveButton(parent, onClick)
     return button
 end
 
+-- Small square button for one of several things to choose from. button.fill is its face, and
+-- button:SetChosen(chosen) marks the one that is chosen.
+function ns.CreateChoice(parent, size, onClick)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(size, size)
+    local border = button:CreateTexture(nil, "BACKGROUND")
+    border:SetAllPoints()
+    button.fill = button:CreateTexture(nil, "BORDER")
+    button.fill:SetPoint("TOPLEFT", 2, -2)
+    button.fill:SetPoint("BOTTOMRIGHT", -2, 2)
+    button.fill:SetColorTexture(0.08, 0.08, 0.08, 1)
+    ns.AddHighlight(button)
+    button:SetScript("OnClick", onClick)
+    AddTooltip(button)
+    function button:SetChosen(chosen)
+        if chosen then
+            border:SetColorTexture(1, 0.82, 0, 1)
+        else
+            border:SetColorTexture(0.3, 0.3, 0.3, 1)
+        end
+    end
+    return button
+end
+
+-- Standard check box with a label to its right, which can be clicked too. onClick(checked) is called when the
+-- player changes it.
+function ns.CreateCheck(parent, label, onClick)
+    local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    check:SetSize(24, 24)
+    local text = ns.Text(check, "small")
+    text:SetPoint("LEFT", check, "RIGHT", 2, 0)
+    text:SetText(label)
+    check:SetHitRectInsets(0, -(text:GetStringWidth() + 4), 0, 0)
+    check:SetScript("OnClick", function(self) onClick(self:GetChecked() and true or false) end)
+    AddTooltip(check)
+    return check
+end
+
 -- ---------------------------------------------------------------------------
 -- Windows and panels
 -- ---------------------------------------------------------------------------
@@ -551,7 +589,7 @@ function ns.CreateShareButton(parent, getItemID)
     end)
     button:SetHeight(20)
     button.tooltipTitle = L["Share this note with another player"]
-    button.tooltipText = L["Gives a short text to copy and send. It holds the note and its references."]
+    button.tooltipText = L["Gives a short text to copy and send. It holds the note, its style and its references."]
     return button
 end
 

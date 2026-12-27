@@ -16,6 +16,7 @@ local IsID = ns.IsID
 --           char = "Name - Realm",                 -- who wrote it
 --           loc = { zone = "...", subzone = "...", mapID = n, x = 0..1, y = 0..1 },   -- where; all optional
 --           refs = { "item:123", "quest:456", ... },   -- what the note references, in the order shown
+--           color = "red", size = "large", outline = true,   -- how it looks; all optional, see Core\Style.lua
 --       },
 --   },
 --   cache = {                                      -- names the client cannot always give, one entry per ID
@@ -275,6 +276,7 @@ local function Sanitize(db)
             note.updated = IsTime(note.updated) and note.updated or nil
             note.char = TextOrNil(note.char)
             note.loc = CleanLocation(note.loc)
+            ns.SetStyle(note, note)
         else
             invalid = invalid or {}
             invalid[#invalid + 1] = itemID
@@ -525,8 +527,9 @@ end
 
 -- Creates or updates a note. Location, character and creation time are recorded once, when the note is created.
 -- refs is the list of the note's references, in the order they are to be shown: it replaces the note's
--- current list, and without it the references stay as they are. The list is copied, not kept.
-function ns.SaveNote(itemID, text, refs)
+-- current list, and without it the references stay as they are. The list is copied, not kept. style is how the
+-- note looks (see Core\Style.lua); without it that stays as it is too.
+function ns.SaveNote(itemID, text, refs, style)
     local db = ns.db
     local note = db.notes[itemID]
     local now = time()
@@ -536,6 +539,7 @@ function ns.SaveNote(itemID, text, refs)
     end
     note.text = text or ""
     note.updated = now
+    if style then ns.SetStyle(note, style) end
     if refs then
         local previous = note.refs
         note.refs = CleanRefs(refs, itemID, db.notes)
@@ -554,7 +558,7 @@ function ns.SaveNote(itemID, text, refs)
 end
 
 -- Takes in notes another player shared: the list ns.DecodeNotes returns. A note for an item that has one
--- already replaces its text and references; a new one is recorded as made here and now. Announced once,
+-- already replaces its text, style and references; a new one is recorded as made here and now. Announced once,
 -- however many notes there are. Returns how many notes were new, and how many replaced one.
 function ns.ImportNotes(list)
     local db = ns.db
@@ -571,6 +575,7 @@ function ns.ImportNotes(list)
             notes[entry.id] = note
         end
         note.text, note.updated = entry.text, now
+        ns.SetStyle(note, entry)
     end
     for _, entry in ipairs(list) do
         local note = notes[entry.id]

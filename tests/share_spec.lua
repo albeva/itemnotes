@@ -37,10 +37,12 @@ describe("shared notes", function()
         } }, ns.DecodeNotes(" " .. shared:sub(1, 20) .. "\n" .. shared:sub(21) .. ". "))
 
         -- Notes shared together keep their references to each other, and any text survives.
-        ns.SaveNote(400, "Нужно для квеста\n100% |cffff0000red|r", { "note:100" })
+        ns.SaveNote(400, "Нужно для квеста\n100% |cffff0000red|r", { "note:100" }, { color = "purple", outline = true })
         local both = ns.DecodeNotes(ns.EncodeNotes({ 400, 100, 400 }))
         assert.equal(2, #both)
-        assert.same({ id = 400, text = ns.GetNote(400).text, refs = { "note:100" }, npcs = {} }, both[1])
+        assert.same({
+            id = 400, text = ns.GetNote(400).text, refs = { "note:100" }, npcs = {}, color = "purple", outline = true,
+        }, both[1])
         assert.equal("note:400", both[2].refs[#both[2].refs])
     end)
 
@@ -65,7 +67,7 @@ describe("shared notes", function()
         ns.Remember("npcs", 7, "Sender's Name")
         ns.Remember("npcs", 8, "Hogger")
         ns.SaveNote(200, "linked")
-        ns.SaveNote(100, "theirs", { "note:200", "npc:7", "npc:8" })
+        ns.SaveNote(100, "theirs", { "note:200", "npc:7", "npc:8" }, { size = "huge" })
         local shared = ns.EncodeNotes({ 100, 200 })
 
         -- The receiver's.
@@ -74,7 +76,7 @@ describe("shared notes", function()
         game:login(nil)
         game.now = 1000
         ns.Remember("npcs", 7, "Own Name")
-        ns.SaveNote(100, "mine", { "item:5", "note:300", "npc:7" })
+        ns.SaveNote(100, "mine", { "item:5", "note:300", "npc:7" }, { color = "red" })
         ns.SaveNote(300, "unrelated", { "note:100" })
         local changes = {}
         ns.OnChanged(function(what) changes[#changes + 1] = what end)
@@ -83,7 +85,7 @@ describe("shared notes", function()
         assert.same({ 1, 1 }, { ns.ImportNotes(ns.DecodeNotes(shared)) })
         assert.same({ "notes" }, changes)
         assert.same({
-            text = "theirs", created = 1000, updated = 2000, char = "Thrall - Stormrage",
+            text = "theirs", size = "huge", created = 1000, updated = 2000, char = "Thrall - Stormrage",
             loc = { zone = "Elwynn Forest", subzone = "Goldshire" }, refs = { "note:200", "npc:7", "npc:8" },
         }, ns.GetNote(100), "replaced: recorded as before")
         assert.same({

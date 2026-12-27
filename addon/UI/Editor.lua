@@ -33,6 +33,42 @@ end
 
 local function IsDirty()
     return editor.refsChanged or ns.Trim(editor.edit:GetText()) ~= editor.originalText
+        or not ns.SameStyle(editor.style, editor.originalStyle)
+end
+
+-- ---------------------------------------------------------------------------
+-- Style (colour, size and outline) being edited
+-- ---------------------------------------------------------------------------
+
+-- editor.style is the style being edited (see Core\Style.lua). Like the references it is the editor's own copy.
+
+-- Marks what is chosen. The text in the input box takes the colour; the box has no room for the rest.
+local function RefreshStyle()
+    local style = editor.style
+    for _, choice in ipairs(editor.colorChoices) do choice:SetChosen(choice.key == style.color) end
+    for _, choice in ipairs(editor.sizeChoices) do choice:SetChosen(choice.key == style.size) end
+    editor.outline:SetChecked(style.outline == true)
+    editor.edit:SetTextColor(ns.NoteColor(style))
+end
+
+local CHOICE_SIZE, CHOICE_GAP = 20, 4
+
+-- Creates a row of buttons, one per entry of list (ns.NOTE_COLORS or ns.NOTE_SIZES), starting at x, y. field is
+-- the field of the style they set. Returns the buttons and where the row ends.
+local function CreateChoices(list, field, x, y)
+    local choices = {}
+    for index, entry in ipairs(list) do
+        local choice = ns.CreateChoice(editor, CHOICE_SIZE, function(self)
+            editor.style[field] = self.key
+            RefreshStyle()
+        end)
+        choice:SetPoint("TOPLEFT", x, y)
+        choice.key = entry.key
+        choice.tooltipTitle = entry.label
+        choices[index] = choice
+        x = x + CHOICE_SIZE + CHOICE_GAP
+    end
+    return choices, x
 end
 
 -- ---------------------------------------------------------------------------
@@ -438,7 +474,7 @@ local function Save()
         -- Nothing left to keep: an emptied note is removed.
         ns.DeleteNote(itemID)
     else
-        ns.SaveNote(itemID, text, attached)
+        ns.SaveNote(itemID, text, attached, editor.style)
         if draft then
             -- Unsaved edits wait for another item. References go both ways, so a link to that item made or
             -- removed here must show in them too, or saving them later would undo it.
@@ -466,7 +502,7 @@ StaticPopupDialogs["ITEMNOTES_DISCARD"] = {
 }
 
 local function CreateEditor()
-    editor = ns.CreateWindow("ItemNotesEditor", UIParent, 440, 350, L["Item Note"])
+    editor = ns.CreateWindow("ItemNotesEditor", UIParent, 440, 378, L["Item Note"])
     editor:SetPoint("CENTER", 0, 40)
     editor:SetFrameStrata("DIALOG")
     table.insert(UISpecialFrames, "ItemNotesEditor")
@@ -504,17 +540,39 @@ local function CreateEditor()
     edit:SetScript("OnKeyDown", OnEditKeyDown)
     editor.edit = edit
 
+    -- Style: colours, then sizes, then the outline
+    local x
+    editor.colorChoices, x = CreateChoices(ns.NOTE_COLORS, "color", 14, -119)
+    for index, choice in ipairs(editor.colorChoices) do
+        choice.fill:SetColorTexture(unpack(ns.NOTE_COLORS[index].rgb))
+    end
+    editor.sizeChoices, x = CreateChoices(ns.NOTE_SIZES, "size", x + 14, -119)
+    for index, choice in ipairs(editor.sizeChoices) do
+        -- Each shows a letter at its own size.
+        local letter = ns.Text(choice, "normal")
+        ns.StyleText(letter, { size = ns.NOTE_SIZES[index].key })
+        letter:SetPoint("CENTER")
+        letter:SetText("A")
+    end
+    editor.outline = ns.CreateCheck(editor, L["Outline"], function(checked)
+        editor.style.outline = checked or nil
+        RefreshStyle()
+    end)
+    editor.outline:SetPoint("TOPLEFT", x + 12, -117)
+    editor.outline.tooltipTitle = L["Outline"]
+    editor.outline.tooltipText = L["Puts a border and a background around the note, to make it stand out."]
+
     -- References
     local refLabel = ns.Caption(editor, L["References"])
-    refLabel:SetPoint("TOPLEFT", 14, -121)
+    refLabel:SetPoint("TOPLEFT", 14, -149)
 
     -- Filled in whenever the editor is shown: it names the keybind, which can change.
     local refHint = ns.Text(editor, "small", "muted")
-    refHint:SetPoint("TOPRIGHT", -14, -122)
+    refHint:SetPoint("TOPRIGHT", -14, -150)
 
     local refPanel
     refPanel, editor.refs = ns.CreateRefList(editor, RemoveRef, TakeCursor)
-    refPanel:SetPoint("TOPLEFT", 14, -136)
+    refPanel:SetPoint("TOPLEFT", 14, -164)
     refPanel:SetSize(412, 96)
     refPanel:EnableMouse(true)
     refPanel:SetScript("OnReceiveDrag", TakeCursor)
@@ -524,7 +582,7 @@ local function CreateEditor()
     local addHere = ns.CreateButton(editor, L["Add My Location"], 140, function()
         AddPin(ns.GetPlayerPin(), L["Your position is not available here (instances have no map coordinates)."])
     end)
-    addHere:SetPoint("TOPLEFT", 14, -238)
+    addHere:SetPoint("TOPLEFT", 14, -266)
     addHere.tooltipTitle = L["Attach where you are standing right now."]
 
     local addWaypoint = ns.CreateButton(editor, L["Add Map Pin"], 120, function()
@@ -536,7 +594,7 @@ local function CreateEditor()
     addWaypoint.tooltipText = L["Ctrl-click the world map to place a pin first."]
 
     editor.recorded = ns.Text(editor, "small", "muted")
-    editor.recorded:SetPoint("TOPLEFT", 14, -266)
+    editor.recorded:SetPoint("TOPLEFT", 14, -294)
     editor.recorded:SetPoint("RIGHT", -14, 0)
     editor.recorded:SetJustifyV("TOP")
     editor.recorded:SetSpacing(2)
@@ -567,7 +625,9 @@ local function CreateEditor()
         self:UnregisterAllEvents()
         pendingUndo = nil
         if not closing and IsDirty() then
-            draft = { itemID = editor.itemID, text = edit:GetText(), attached = editor.attached }
+            draft = {
+                itemID = editor.itemID, text = edit:GetText(), attached = editor.attached, style = editor.style,
+            }
             ns.Print(L["Unsaved changes kept. Open the note again to continue editing."])
         end
         closing = false
@@ -625,6 +685,8 @@ function ns.OpenEditor(itemID, force)
     end
     editor.refsChanged = false
     editor.originalText = SingleLine(note and note.text)
+    editor.originalStyle = ns.SetStyle({}, note or {})
+    editor.style = ns.SetStyle({}, note or {})
     editor.title:SetText(note and L["Edit Item Note"] or L["New Item Note"])
     editor.icon.texture:SetTexture(ns.ItemIcon(itemID))
     editor.name:SetText(name)
@@ -638,10 +700,12 @@ function ns.OpenEditor(itemID, force)
         editor.attached = draft.attached
         editor.refsChanged = true
         editor.edit:SetText(draft.text)
+        editor.style = draft.style
         draft = nil
     end
 
     RefreshRefs()
+    RefreshStyle()
     RefreshBagInfo()
     editor:Show()
     editor:Raise()

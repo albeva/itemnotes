@@ -8,6 +8,7 @@ Notes are stored by item ID and shared across all characters on your account. Th
 
 - Add a note to any item by hovering it and pressing a keybind
 - Notes appear in the item's tooltip
+- Give a note a colour, a larger text size or an outline to make it stand out
 - Attach quests, crafting recipes, spells, NPCs, macros, map locations, other items and other notes as references
 - Location, time and character are recorded automatically
 - One window to search, sort and manage all notes
@@ -45,6 +46,8 @@ A macro reference is kept by the macro's name, since the game gives macros no la
 
 A reference to another note opens that note, and goes both ways: attach note B to note A and B lists A as well. Removing it from either side removes it from both. Deleting a note also removes every reference to it.
 
+The buttons below the note set its style: the text's colour, its size (normal, large or extra large), and **Outline**, which puts a border and a background in the note's colour around it. The tooltip and the Item Notes window show the note that way; the window's list shows the colour only.
+
 Closing the editor with Escape keeps unsaved changes: open the same item again to continue. **Cancel** discards them.
 
 ### See it in the tooltip
@@ -65,9 +68,9 @@ Items that have a note carry a small note icon in the corner of their icon: in t
 
 Select a note and press **Share**. Copy the text it gives and send it to another player, in chat or anywhere else. They press **Import** in their Item Notes window and paste it.
 
-The text is digits and letters only, and short: a note of a sentence or two with a few references fits in one chat message. It holds the note's text and references, not where, when and by whom the note was written. A reference to another note is shared as a reference to that note's item.
+The text is digits and letters only, and short: a note of a sentence or two with a few references fits in one chat message. It holds the note's text, style and references, not where, when and by whom the note was written. A reference to another note is shared as a reference to that note's item.
 
-Importing a note for an item that already has one replaces that note's text and references. The Import window says so before you confirm.
+Importing a note for an item that already has one replaces that note's text, style and references. The Import window says so before you confirm.
 
 ## Setup
 
@@ -123,7 +126,7 @@ Restart the game.
 
 ## Tests
 
-The unit tests cover the addon's logic (`addon/Core/`): saved data, migrations, references, sharing, and everything a note looks up in the game. They run outside the game, against a stand-in for the game's API (`tests/wow.lua`), and need only [LuaJIT](https://luajit.org/) or Lua 5.1. The windows (`addon/UI/`) are not covered.
+The unit tests cover the addon's logic (`addon/Core/`): saved data, migrations, references, styles, sharing, and everything a note looks up in the game. They run outside the game, against a stand-in for the game's API (`tests/wow.lua`), and need only [LuaJIT](https://luajit.org/) or Lua 5.1. The windows (`addon/UI/`) are not covered.
 
 ```
 luajit tests/run.lua

@@ -767,13 +767,16 @@ end
 -- Tooltip
 -- ---------------------------------------------------------------------------
 
--- Tooltips show only the note text. Location, time and references live in the Item Notes window.
+-- Tooltips show only the note text, in the note's style. Location, time and references live in the Item Notes
+-- window.
 local function AddNoteLines(tooltip, itemID)
     local note = ns.GetNote(itemID)
     if not note or not note.text or note.text == "" then return end
     tooltip:AddLine(" ")
     tooltip:AddLine(L["Item Note"], 1, 0.82, 0)
-    tooltip:AddLine(note.text, 1, 1, 1, true)
+    local r, g, b = ns.NoteColor(note)
+    tooltip:AddLine(note.text, r, g, b, true)
+    ns.StyleTooltip(tooltip, note)
 end
 
 local function ItemIDFromLink(link)

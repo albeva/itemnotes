@@ -142,12 +142,12 @@ describe("repairing saved notes", function()
 
     it("sets aside entries that are not notes and clears damaged fields", function()
         local intact = {
-            text = "ok", created = 10, updated = 20, char = "A - B",
+            text = "ok", created = 10, updated = 20, char = "A - B", color = "green", size = "large", outline = true,
             loc = { zone = "Elwynn Forest", mapID = 1429, x = 0.5, y = 0.25 },
         }
         local db = Load({
             [10] = intact,
-            [20] = { text = 5, created = "yesterday", updated = 0 / 0, char = "", loc = "nowhere" },
+            [20] = { text = 5, created = "yesterday", updated = 0 / 0, char = "", loc = "nowhere", color = {}, size = 0 / 0, outline = 1 },
             [30] = { text = "", loc = { zone = "", subzone = "Goldshire", mapID = 1429, x = 0.5, y = 2 } },
             abc = { text = "bad key" },
             [40] = "not a table",
@@ -155,7 +155,7 @@ describe("repairing saved notes", function()
         })
         assert.same({
             [10] = {
-                text = "ok", created = 10, updated = 20, char = "A - B",
+                text = "ok", created = 10, updated = 20, char = "A - B", color = "green", size = "large", outline = true,
                 loc = { zone = "Elwynn Forest", mapID = 1429, x = 0.5, y = 0.25 },
             },
             [20] = { text = "" },

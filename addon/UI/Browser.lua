@@ -9,6 +9,9 @@ local SORT_NEXT = { recent = "name", name = "zone", zone = "recent" }
 local MIN_WIDTH, MIN_HEIGHT = 760, 440
 local ROW_HEIGHT = 46
 local SEARCH_DELAY = 0.15
+-- The room between a note's text and its outline.
+local NOTE_BOX_MARGIN = 8
+local NO_STYLE = {}
 
 -- The list row under the mouse, if any.
 local hoveredRow
@@ -105,7 +108,12 @@ local function RefreshDetail()
     detail.meta:SetText(L["Item ID %d"]:format(selectedID))
 
     local text = note.text
+    -- There is nothing to make stand out in a note without text.
+    local style = text ~= "" and note or NO_STYLE
     detail.noteText:SetText(text ~= "" and text or ("|cff8f949f" .. L["(no text)"] .. "|r"))
+    ns.StyleText(detail.noteText, style)
+    detail.noteBox:Update(style)
+    detail.noteInset = style.outline and NOTE_BOX_MARGIN or 0
     detail.FitNote()
     -- Back to the top only when a different note is shown, not on every refresh of the same one.
     if detail.shownID ~= selectedID then
@@ -170,16 +178,20 @@ local function CreateDetail(parent)
     detail.noteContent:SetSize(1, 1)
     detail.noteScroll:SetScrollChild(detail.noteContent)
     detail.noteText = ns.Text(detail.noteContent, "normal")
-    detail.noteText:SetPoint("TOPLEFT")
     detail.noteText:SetJustifyV("TOP")
     detail.noteText:SetSpacing(2)
+    -- The outline goes around the text and scrolls with it.
+    detail.noteBox = ns.CreateNoteBox(detail.noteContent)
+    detail.noteBox.fill:SetAllPoints()
+    detail.noteInset = 0
 
     -- The note text wraps to the pane width, which changes when the window is resized.
     function detail.FitNote()
-        local width = math.max(50, detail.noteScroll:GetWidth())
+        local width, inset = math.max(50, detail.noteScroll:GetWidth()), detail.noteInset
         detail.noteContent:SetWidth(width)
-        detail.noteText:SetWidth(width)
-        detail.noteContent:SetHeight(math.max(1, detail.noteText:GetStringHeight() + 4))
+        detail.noteText:SetPoint("TOPLEFT", inset, -inset)
+        detail.noteText:SetWidth(width - 2 * inset)
+        detail.noteContent:SetHeight(math.max(1, detail.noteText:GetStringHeight() + math.max(4, 2 * inset)))
     end
     detail.noteScroll:HookScript("OnSizeChanged", detail.FitNote)
 
@@ -395,6 +407,12 @@ local function UpdateRow(row, entry)
     local summary = RefSummary(note.refs)
     if summary then text = "|cff66b8ff" .. summary .. "|r  " .. text end
     row.text:SetText(text)
+    -- A list row has room for the note's colour only.
+    if note.color then
+        row.text:SetTextColor(ns.NoteColor(note))
+    else
+        row.text:SetTextColor(unpack(ns.colors.muted))
+    end
     row.when:SetText(date("%Y-%m-%d", note.updated or note.created or 0))
 
     local isSelected = entry.id == selectedID

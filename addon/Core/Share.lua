@@ -7,7 +7,8 @@ local IsID = ns.IsID
 -- ---------------------------------------------------------------------------
 --
 -- A note is shared as a string of digits and letters, short enough to paste into chat: a chat message holds
--- 255 characters. It carries what the note says and references, not where, when and by whom it was written.
+-- 255 characters. It carries what the note says and references and how it looks, not where, when and by whom it
+-- was written.
 --
 -- The string is one version character, then the packed notes in base 62. Packing is an arithmetic coder: it
 -- spends on every bit only as much as that bit is a surprise.
@@ -21,8 +22,10 @@ local IsID = ns.IsID
 -- game's Lua computes exactly, and the same code packs and unpacks: a Code* function is given the value to
 -- pack, or nil to unpack one, and returns the value either way.
 --
--- The layout, for each note: a 1 bit, the item ID, the text, then for each reference a 1 bit, its kind (3 bits)
--- and what that kind needs, then a 0 bit. A 0 bit ends the notes. Two checksum bytes follow the packed bytes.
+-- The layout, for each note: a 1 bit, the item ID, the style, the text, then for each reference a 1 bit, its kind
+-- (3 bits) and what that kind needs, then a 0 bit. A 0 bit ends the notes. Two checksum bytes follow the packed
+-- bytes. The style is a 0 bit for a plain note, otherwise a 1 bit, the colour (3 bits), the size (2 bits) and the
+-- outline (1 bit).
 --
 -- PRIMER, the model and the layout are the format: changing any of them changes VERSION.
 
@@ -387,6 +390,17 @@ local function CodeText(Bit, model, text)
     return table.concat(chars)
 end
 
+-- A style: the three numbers of ns.StyleNumbers in a list.
+local function CodeStyle(Bit, style)
+    local plain = style and style[1] + style[2] + style[3] == 0
+    if Bit(EVEN, style and (plain and 0 or 1)) == 0 then return { 0, 0, 0 } end
+    return {
+        CodeBits(Bit, style and style[1], 3),
+        CodeBits(Bit, style and style[2], 2),
+        CodeBits(Bit, style and style[3], 1),
+    }
+end
+
 -- A reference: { kind = "item", id = n }, and with it a name for an NPC, x and y for a map pin (id is its
 -- map). A macro has a name and no ID.
 local function CodeRef(Bit, model, ref)
@@ -413,13 +427,14 @@ local function CodeList(Bit, list, limit, Code)
     return out
 end
 
--- The notes: a list of { id = itemID, text = "...", refs = { reference, ... } }.
+-- The notes: a list of { id = itemID, style = { n, n, n }, text = "...", refs = { reference, ... } }.
 local function CodeNotes(Bit, notes)
     local model = PrimedModel()
     local function Ref(ref) return CodeRef(Bit, model, ref) end
     return CodeList(Bit, notes, MAX_NOTES, function(note)
         return {
             id = CodeNumber(Bit, note and note.id),
+            style = CodeStyle(Bit, note and note.style),
             text = CodeText(Bit, model, note and note.text),
             refs = CodeList(Bit, note and note.refs, MAX_REFS, Ref),
         }
@@ -498,7 +513,9 @@ function ns.EncodeNotes(itemIDs)
                     refs[#refs + 1] = out
                 end
             end
-            notes[#notes + 1] = { id = itemID, text = (note.text:gsub("%z", "")), refs = refs }
+            notes[#notes + 1] = {
+                id = itemID, style = { ns.StyleNumbers(note) }, text = (note.text:gsub("%z", "")), refs = refs,
+            }
         end
     end
     return Pack(notes)
@@ -511,7 +528,8 @@ local PROBLEMS = {
 
 -- Reads a string made by ns.EncodeNotes; anything in it that is not a digit or a letter (spaces, line breaks)
 -- is ignored. Returns a list of { id = itemID, text = "...", refs = { "item:123", ... }, npcs = { [npcID] =
--- "name" } }, ready for ns.ImportNotes, or nil and what is wrong with the string.
+-- "name" } }, each with the fields of its style, ready for ns.ImportNotes, or nil and what is wrong with the
+-- string.
 function ns.DecodeNotes(text)
     local packed, problem = Unpack((text:gsub("%W", "")))
     if not packed or #packed == 0 then return nil, PROBLEMS[problem or "damaged"] end
@@ -534,7 +552,9 @@ function ns.DecodeNotes(text)
             end
         end
         if not IsID(note.id) then return nil, PROBLEMS.damaged end
-        notes[index] = { id = note.id, text = note.text, refs = refs, npcs = npcs }
+        local entry = ns.StyleFromNumbers(unpack(note.style))
+        entry.id, entry.text, entry.refs, entry.npcs = note.id, note.text, refs, npcs
+        notes[index] = entry
     end
     return notes
 end

@@ -45,7 +45,7 @@ read_globals = {
 
     -- Frames and font objects
     "BagItemSearchBox", "ChatFontNormal", "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormalLarge",
-    "GameTooltip", "ItemRefTooltip", "NumberFontNormal", "ObjectiveTrackerFrame", "ProfessionsRecipeTracker",
+    "GameTooltip", "GameTooltipText", "ItemRefTooltip", "NumberFontNormal", "ObjectiveTrackerFrame", "ProfessionsRecipeTracker",
     "QuestLogFrame", "QuestObjectiveTracker", "SettingsPanel", "ShoppingTooltip1", "ShoppingTooltip2",
     "StackSplitFrame", "UIParent", "WatchFrame", "WorldFrame", "WorldMapFrame",
 

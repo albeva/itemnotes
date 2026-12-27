@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-27
+
+### Added
+
+- Notes can be shared. **Share** gives a short text of digits and letters to send to another player; **Import** in the Item Notes window takes it in.
+- Items that have a note are marked with a small note icon in the bags, the bank and other item buttons of the default UI.
+- Notes can have a style: one of six text colours, three text sizes, and an outline that puts a border and a background around the note. It shows in the tooltip and the Item Notes window, and is shared with the note.
+
+## 1.0.0 - 2026-11-12
 
 ### Added
 
@@ -9,8 +17,6 @@
 - Notes can reference NPCs. Shift-click an NPC in the world, or its unit frame, while the editor is open.
 - Notes can reference macros. Drag a macro from the macro window onto the editor. The reference follows a renamed macro and is removed with a deleted one.
 - The keybind has a default key: Ctrl-Shift-N.
-- Notes can be shared. **Share** gives a short text of digits and letters to send to another player; **Import** in the Item Notes window takes it in.
-- Items that have a note are marked with a small note icon in the bags, the bank and other item buttons of the default UI.
 - While the editor is open, the keybind attaches what the mouse is over, like a shift-click. Use it for a spell or a macro on an action bar, which a click would set off.
 
 ### Changed

@@ -14,6 +14,7 @@
 
 Core\Locale.lua
 Core\Core.lua
+Core\Style.lua
 Core\Database.lua
 Core\Share.lua
 
